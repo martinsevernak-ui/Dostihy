@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomCode": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid) || (data.child('hostUid').val() == auth.uid && !newData.exists()))",
+        "participants": {
+          "$slot": {
+            ".write": "auth != null && ($slot == '1' || $slot == '2' || $slot == '3' || $slot == '4' || $slot == '5' || $slot == '6') && ((!data.exists() && newData.child('uid').val() == auth.uid) || (data.child('uid').val() == auth.uid && (!newData.exists() || root.child('rooms').child($roomCode).child('status').val() == 'waiting')))",
+            ".validate": "($slot == '1' || $slot == '2' || $slot == '3' || $slot == '4' || $slot == '5' || $slot == '6') && newData.hasChildren(['uid', 'name', 'joinedAt']) && newData.child('uid').val() == auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('joinedAt').isNumber()"
+          }
+        },
+        "status": {
+          ".write": "auth != null && root.child('rooms').child($roomCode).child('hostUid').val() == auth.uid",
+          ".validate": "newData.val() == 'waiting' || newData.val() == 'playing' || newData.val() == 'finished'"
+        },
+        "gameState": {
+          ".write": "auth != null && (root.child('rooms').child($roomCode).child('participants').child('1').child('uid').val() == auth.uid || root.child('rooms').child($roomCode).child('participants').child('2').child('uid').val() == auth.uid || root.child('rooms').child($roomCode).child('participants').child('3').child('uid').val() == auth.uid || root.child('rooms').child($roomCode).child('participants').child('4').child('uid').val() == auth.uid || root.child('rooms').child($roomCode).child('participants').child('5').child('uid').val() == auth.uid || root.child('rooms').child($roomCode).child('participants').child('6').child('uid').val() == auth.uid) && (auth.uid == root.child('rooms').child($roomCode).child('hostUid').val() || auth.uid == data.child('currentPlayerUid').val() || auth.uid == data.child('data').child('pendingTrade').child('toUid').val())",
+          ".validate": "newData.hasChildren(['updatedBy', 'data']) && newData.child('updatedBy').val() == auth.uid && newData.child('data').hasChildren(['screen', 'players', 'currentIdx'])"
+        }
+      }
+    }
+  }
+}

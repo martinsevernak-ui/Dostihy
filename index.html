@@ -16,6 +16,9 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700;800&family=Playfair+Display:wght@700;800;900&display=swap"
     />
+    <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-database-compat.js"></script>
     <style>
       :root {
         --bg-deep: #092111;
@@ -267,6 +270,115 @@
         margin-top: 4px;
       }
 
+      .mode-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .mode-option {
+        min-height: 150px;
+        padding: 18px;
+        border: 1px solid rgba(240, 192, 74, 0.5);
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--ink-light);
+        text-align: left;
+      }
+
+      button.mode-option {
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      }
+
+      button.mode-option:hover {
+        transform: translateY(-2px);
+        border-color: var(--gold);
+        background: rgba(240, 192, 74, 0.12);
+      }
+
+      .mode-option:disabled {
+        opacity: 0.68;
+        cursor: not-allowed;
+      }
+
+      .mode-option-title {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--gold-bright);
+        font-size: 1.12rem;
+        font-weight: 800;
+      }
+
+      .mode-option-description {
+        display: block;
+        color: #c5d8c7;
+        font-size: 0.88rem;
+        line-height: 1.4;
+      }
+
+      .online-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .online-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        color: #e8eadc;
+        font-size: 0.88rem;
+        font-weight: 700;
+      }
+
+      .online-input {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid rgba(240, 192, 74, 0.45);
+        border-radius: 9px;
+        background: #0d3219;
+        color: #ffe594;
+        font-size: 0.95rem;
+      }
+
+      .online-room-code {
+        margin: 4px 0 12px;
+        color: var(--gold-bright);
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: clamp(2rem, 8vw, 3rem);
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-align: center;
+      }
+
+      .online-player-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin: 14px 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .online-player-list li {
+        padding: 9px 11px;
+        border: 1px solid rgba(240, 192, 74, 0.25);
+        border-radius: 9px;
+        background: rgba(0, 0, 0, 0.22);
+      }
+
+      @media (max-width: 520px) {
+        .mode-options {
+          grid-template-columns: 1fr;
+        }
+
+        .mode-option {
+          min-height: 0;
+        }
+      }
+
       .player-setup-list {
         display: flex;
         flex-direction: column;
@@ -276,13 +388,38 @@
 
       .player-setup-row {
         display: grid;
-        grid-template-columns: 32px 1fr auto;
+        grid-template-columns: 32px minmax(100px, 0.8fr) minmax(120px, 1fr) auto;
         align-items: center;
         gap: 8px;
         background: rgba(0, 0, 0, 0.28);
         border: 1px solid rgba(240, 192, 74, 0.25);
         border-radius: 12px;
         padding: 8px 10px;
+      }
+
+      .setup-bot-count {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+        color: #e8eadc;
+        font-weight: 700;
+      }
+
+      .setup-name {
+        min-width: 0;
+        width: 100%;
+        padding: 7px 8px;
+        border: 1px solid rgba(240, 192, 74, 0.4);
+        border-radius: 8px;
+        background: #0d3219;
+        color: #ffe594;
+        font-size: 0.88rem;
+      }
+
+      .setup-name::placeholder {
+        color: #c5d8c7;
       }
 
       .setup-swatch {
@@ -302,6 +439,20 @@
         padding: 7px 8px;
         font-weight: 600;
         font-size: 0.82rem;
+      }
+
+      @media (max-width: 520px) {
+        .player-setup-row {
+          grid-template-columns: 32px minmax(80px, 0.8fr) minmax(100px, 1fr) auto;
+          gap: 6px;
+          padding: 8px;
+        }
+
+        .setup-select,
+        .setup-name {
+          padding: 7px 5px;
+          font-size: 0.78rem;
+        }
       }
 
       /* Herní rozložení */
@@ -1529,8 +1680,23 @@
         purple: { name: 'Fialová stáj', color: '#7e22ce' },
       };
 
+      const START_BONUS = 4000;
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBPbgBPodFOQmWX_g-7llKP5YJKBpNsUtw',
+        authDomain: 'dostihy-d6b74.firebaseapp.com',
+        databaseURL: 'https://dostihy-d6b74-default-rtdb.firebaseio.com',
+        projectId: 'dostihy-d6b74',
+        storageBucket: 'dostihy-d6b74.firebasestorage.app',
+        messagingSenderId: '894942326390',
+        appId: '1:894942326390:web:25922d16cee15b0e473957',
+        measurementId: 'G-X2LP8Y7LKT',
+      };
+      if (typeof firebase !== 'undefined' && !firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+
       const BOARD_SPACES = [
-        { id: 0, kind: 'start', name: 'START', priceText: '+2 000' },
+        { id: 0, kind: 'start', name: 'START', priceText: '+4 000' },
         {
           id: 1,
           kind: 'horse',
@@ -1768,18 +1934,18 @@
       ];
 
       const CHANCE_DECK_TEMPLATE = [
-        { text: 'Postup na pole START a vyzvedni si prémii 2 000.', type: 'goto', target: 0, collectStart: true },
-        { text: 'Jdi na DISTANC. Neprojdeš přes START, nedostaneš 2 000.', type: 'distanc' },
+        { text: `Postup na pole START a vyzvedni si prémii ${fmt(START_BONUS)}.`, type: 'goto', target: 0, collectStart: true },
+        { text: `Jdi na DISTANC. Neprojdeš přes START, nedostaneš ${fmt(START_BONUS)}.`, type: 'distanc' },
         { text: 'Zrušení distance – ponech si tuto kartu pro pozdější použití.', type: 'keep_escape' },
         { text: 'Vrať se o 3 pole zpět.', type: 'back', steps: 3 },
-        { text: 'Postup na pole NAPOLI. Pokud projdeš přes START, vezmi si 2 000.', type: 'goto', target: 39, collectStart: true },
-        { text: 'Postup na pole FANTOME. Pokud projdeš přes START, vezmi si 2 000.', type: 'goto', target: 1, collectStart: true },
-        { text: 'Postup na pole TRENÉR 2. Pokud projdeš přes START, vezmi si 2 000.', type: 'goto', target: 15, collectStart: true },
-        { text: 'Postup na pole PARKOVIŠTĚ. Pokud projdeš přes START, vezmi si 2 000.', type: 'goto', target: 20, collectStart: true },
+        { text: `Postup na pole NAPOLI. Pokud projdeš přes START, vezmi si ${fmt(START_BONUS)}.`, type: 'goto', target: 39, collectStart: true },
+        { text: `Postup na pole FANTOME. Pokud projdeš přes START, vezmi si ${fmt(START_BONUS)}.`, type: 'goto', target: 1, collectStart: true },
+        { text: `Postup na pole TRENÉR 2. Pokud projdeš přes START, vezmi si ${fmt(START_BONUS)}.`, type: 'goto', target: 15, collectStart: true },
+        { text: `Postup na pole PARKOVIŠTĚ. Pokud projdeš přes START, vezmi si ${fmt(START_BONUS)}.`, type: 'goto', target: 20, collectStart: true },
         { text: 'Zrušení distance – ponech si tuto kartu pro pozdější použití.', type: 'keep_escape' },
         { text: 'Mimořádná prémie za vzornou péči o koně: +1 500.', type: 'gain', amount: 1500 },
         { text: 'Zdržení při přepravě koní: zaplať bance 1 000.', type: 'pay', amount: 1000 },
-        { text: 'Postup na pole MELÁK. Pokud projdeš přes START, vezmi si 2 000.', type: 'goto', target: 19, collectStart: true },
+        { text: `Postup na pole MELÁK. Pokud projdeš přes START, vezmi si ${fmt(START_BONUS)}.`, type: 'goto', target: 19, collectStart: true },
       ];
 
       const PLAYER_COLORS = [
@@ -1793,7 +1959,7 @@
 
       /* ==================== STAV HRY ==================== */
       const state = {
-        screen: 'lobby', // 'lobby' | 'game' | 'victory'
+        screen: 'mode', // 'mode' | 'online' | 'onlineLobby' | 'lobby' | 'game' | 'victory'
         setupPlayers: [
           { name: 'Hráč 1', isAI: false, color: PLAYER_COLORS[0].hex },
           { name: 'Hráč 2', isAI: false, color: PLAYER_COLORS[1].hex },
@@ -1810,7 +1976,9 @@
         canRollAgain: false,
         turnPhase: 'roll', // 'roll' | 'action' | 'debt' | 'end'
         pendingPurchase: null, // spaceId
-        pendingBet: null, // { spaceId, ownerId, amount }
+        pendingBets: [],
+        pendingTrade: null,
+        deferredBetSettlement: null,
         debtAmount: 0,
         debtCreditorId: null, // null = banka
         drawnCard: null, // { deck: 'finance' | 'chance', text }
@@ -1819,8 +1987,31 @@
         logs: [],
       };
 
+      const multiplayer = {
+        active: false,
+        uid: null,
+        role: null,
+        roomCode: null,
+        roomRef: null,
+        roomListener: null,
+        roomHostUid: null,
+        participantSlot: null,
+        knownCurrentPlayerUid: null,
+        applyingRemoteState: false,
+        suppressPublish: false,
+        tradeResponsePending: false,
+        writeQueue: Promise.resolve(),
+      };
+
       function fmt(n) {
         return Number(n).toLocaleString('cs-CZ');
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => {
+          const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+          return entities[char];
+        });
       }
 
       function shuffle(arr) {
@@ -1873,8 +2064,13 @@
         const own = state.ownership[space.id];
         if (!own) return 0;
         const owner = state.players.find((p) => p.id === own.ownerId);
-        // Pravidlo: majitel na Distanci nevybírá žádné výhry z dostihů ani služeb
-        if (!owner || owner.bankrupt || owner.inDistanc) return 0;
+        if (!owner || owner.bankrupt) return 0;
+
+        if (owner.inDistanc) {
+          if (space.kind !== 'horse') return 0;
+          const base = space.rents[0];
+          return ownsFullStable(owner.id, space.stable) ? base * 2 : base;
+        }
 
         if (space.kind === 'horse') {
           const races = own.races || 0;
@@ -1986,7 +2182,7 @@
         }
         const sp = BOARD_SPACES[spaceId];
         const player = state.players.find((p) => p.id === playerId);
-        const refund = Math.floor(sp.price / 2);
+        const refund = sp.price;
         delete state.ownership[spaceId];
         player.money += refund;
         Sound.coin();
@@ -2006,12 +2202,12 @@
           name: sp.name.trim() || `Hráč ${i + 1}`,
           isAI: sp.isAI,
           color: sp.color,
+          uid: sp.uid || null,
           money: 30000, // Počáteční vklad 30 000 podle pravidel
           pos: 0,
           inDistanc: false,
           escapeCards: 0,
           bankrupt: false,
-          activeBet: null, // { spaceId, ownerId, amount }
         }));
         state.ownership = {};
         state.currentIdx = 0;
@@ -2022,7 +2218,9 @@
         state.rollingDie = 0;
         state.turnPhase = 'roll';
         state.pendingPurchase = null;
-        state.pendingBet = null;
+        state.pendingBets = [];
+        state.pendingTrade = null;
+        state.deferredBetSettlement = null;
         state.debtAmount = 0;
         state.debtCreditorId = null;
         state.drawnCard = null;
@@ -2069,12 +2267,20 @@
             if (cred && !cred.bankrupt) cred.money += amt;
           }
           addLog(`${p.name} splatil dluh ${fmt(amt)}.`);
-          state.turnPhase = state.canRollAgain ? 'roll' : 'end';
           closeModal();
+          state.turnPhase = state.canRollAgain ? 'roll' : 'end';
+          if (state.deferredBetSettlement) {
+            continueDeferredBetSettlement();
+            return;
+          }
         }
       }
 
       function declareBankruptcy(player) {
+        const creditor = state.debtCreditorId === null
+          ? null
+          : state.players.find((other) => other.id === state.debtCreditorId);
+        if (creditor && !creditor.bankrupt) creditor.money += player.money;
         player.bankrupt = true;
         player.money = 0;
         // Veškerý majetek hráče se vrací bance
@@ -2086,7 +2292,10 @@
         state.debtAmount = 0;
         state.debtCreditorId = null;
         state.pendingPurchase = null;
-        state.pendingBet = null;
+        state.pendingBets = [];
+        if (state.pendingTrade && (state.pendingTrade.fromId === player.id || state.pendingTrade.toId === player.id)) {
+          state.pendingTrade = null;
+        }
         Sound.alarm();
         addLog(`💀 ${player.name} zbankrotoval a odstupuje ze hry!`);
         closeModal();
@@ -2096,6 +2305,11 @@
           state.screen = 'victory';
           Sound.win();
           renderApp();
+          return;
+        }
+        if (state.deferredBetSettlement) {
+          state.turnPhase = state.canRollAgain ? 'roll' : 'end';
+          continueDeferredBetSettlement();
           return;
         }
         nextTurn(true);
@@ -2111,7 +2325,6 @@
         state.rollingDie = dieIndex;
         state.drawnCard = null;
         state.pendingPurchase = null;
-        state.pendingBet = null;
         Sound.dice();
         renderApp();
 
@@ -2123,14 +2336,34 @@
 
           // Zpracování tahu hráče na DISTANCI
           if (p.inDistanc) {
-            if (roll === 6) {
-              p.inDistanc = false;
+            if (state.canRollAgain) {
+              const totalRoll = state.diceRolls[0] + roll;
+              state.lastRoll = totalRoll;
               state.consecutiveSixes = 0;
               state.canRollAgain = false;
-              addLog(`${p.name} hodil 6 a opouští DISTANC!`);
-              movePlayerSteps(p, roll);
+              if (totalRoll === 12) {
+                settleBets(p, null);
+                addLog(`${p.name} hodil celkem 12 na DISTANCI a zůstává tam.`);
+                state.turnPhase = 'end';
+                renderApp();
+                scheduleAIIfNeeded();
+                return;
+              }
+
+              p.inDistanc = false;
+              addLog(`${p.name} hodil celkem ${totalRoll} a opouští DISTANC.`);
+              movePlayerSteps(p, totalRoll);
+            } else if (roll === 6) {
+              state.consecutiveSixes = 1;
+              state.canRollAgain = true;
+              addLog(`${p.name} hodil 6 na DISTANCI a hází ještě jednou.`);
+              renderApp();
+              scheduleAIIfNeeded();
             } else {
-              addLog(`${p.name} hodil ${roll} – zůstává na DISTANCI (potřebuje 6 nebo kartu Zrušení distance).`);
+              settleBets(p, null);
+              state.consecutiveSixes = 0;
+              state.canRollAgain = false;
+              addLog(`${p.name} hodil ${roll} na DISTANCI a zůstává tam.`);
               state.turnPhase = 'end';
               renderApp();
               scheduleAIIfNeeded();
@@ -2138,23 +2371,38 @@
             return;
           }
 
-          // Pravidlo šestky: hod 6 = hod navíc; druhá 6 v řadě = DISTANC
-          if (roll === 6) {
-            state.consecutiveSixes += 1;
-            if (state.consecutiveSixes >= 2) {
+          // Po první šestce se hráč posune až po druhém hodu; dvě šestky posílají na DISTANC.
+          if (state.canRollAgain) {
+            if (roll === 6) {
+              settleBets(p, null);
+              state.consecutiveSixes += 1;
               sendToDistanc(p, `${p.name} hodil druhou 6 v řadě a jde na DISTANC!`);
               renderApp();
               scheduleAIIfNeeded();
               return;
             }
-            state.canRollAgain = true;
-            addLog(`${p.name} hodil 6! Postupuje o 6 polí a hází ještě jednou.`);
-          } else {
+
+            const totalRoll = state.diceRolls[0] + roll;
+            state.lastRoll = totalRoll;
             state.consecutiveSixes = 0;
             state.canRollAgain = false;
-            addLog(`${p.name} hodil ${roll}.`);
+            addLog(`${p.name} hodil ${roll} a posouvá se celkem o ${totalRoll} polí.`);
+            movePlayerSteps(p, totalRoll);
+            return;
           }
 
+          if (roll === 6) {
+            state.consecutiveSixes = 1;
+            state.canRollAgain = true;
+            addLog(`${p.name} hodil 6! Zatím se neposouvá a hází ještě jednou.`);
+            renderApp();
+            scheduleAIIfNeeded();
+            return;
+          }
+
+          state.consecutiveSixes = 0;
+          state.canRollAgain = false;
+          addLog(`${p.name} hodil ${roll}.`);
           movePlayerSteps(p, roll);
         }, 420);
       }
@@ -2164,6 +2412,9 @@
         if (!p || !p.inDistanc || p.escapeCards <= 0 || state.turnPhase !== 'roll') return;
         p.escapeCards -= 1;
         p.inDistanc = false;
+        state.consecutiveSixes = 0;
+        state.canRollAgain = false;
+        state.diceRolls = [];
         Sound.card();
         addLog(`${p.name} použil kartu Zrušení distance a může nyní házet.`);
         renderApp();
@@ -2179,18 +2430,60 @@
         addLog(logMsg);
       }
 
-      function evaluateActiveBet(player, newPos, passedStart = false) {
-        if (!player.activeBet) return;
-        const bet = player.activeBet;
-        if (newPos === bet.spaceId) {
-          player.activeBet = null;
-          const winAmt = bet.amount * 10;
-          player.money += winAmt;
-          Sound.win();
-          addLog(`🎉 SÁZKA VYŠLA! ${player.name} trefil koně ${BOARD_SPACES[bet.spaceId].name} a vyhrává ${fmt(winAmt)}!`);
-        } else if (passedStart) {
-          player.activeBet = null;
-          addLog(`Sázka hráče ${player.name} na koně ${BOARD_SPACES[bet.spaceId].name} nevyšla.`);
+      function settleBets(player, landedSpaceId, bets = state.pendingBets) {
+        if (bets === state.pendingBets) state.pendingBets = [];
+
+        for (let index = 0; index < bets.length; index++) {
+          const bet = bets[index];
+          const owner = state.players.find((other) => other.id === bet.ownerId);
+          if (!owner || owner.bankrupt) {
+            player.money += bet.amount;
+            continue;
+          }
+
+          if (landedSpaceId === bet.spaceId) {
+            const resumePlayerIdx = state.currentIdx;
+            state.currentIdx = state.players.findIndex((other) => other.id === owner.id);
+            chargePlayer(
+              owner,
+              bet.amount * 10,
+              player.id,
+              `${owner.name} vyplatil ${fmt(bet.amount * 10)} za sázku na koně ${BOARD_SPACES[bet.spaceId].name}.`
+            );
+            if (state.turnPhase === 'debt') {
+              state.deferredBetSettlement = {
+                bettorId: player.id,
+                landedSpaceId,
+                resumePlayerIdx,
+                remainingBets: bets.slice(index + 1),
+              };
+              renderApp();
+              scheduleAIIfNeeded();
+              return false;
+            }
+            state.currentIdx = resumePlayerIdx;
+            Sound.win();
+            addLog(`${player.name} trefil koně ${BOARD_SPACES[bet.spaceId].name} a vyhrává ${fmt(bet.amount * 10)}.`);
+          } else {
+            owner.money += bet.amount;
+            addLog(`${owner.name} získal ${fmt(bet.amount)} ze sázky na koně ${BOARD_SPACES[bet.spaceId].name}.`);
+          }
+        }
+
+        return true;
+      }
+
+      function continueDeferredBetSettlement() {
+        const deferred = state.deferredBetSettlement;
+        if (!deferred) return;
+
+        state.deferredBetSettlement = null;
+        state.currentIdx = deferred.resumePlayerIdx;
+        const bettor = state.players.find((player) => player.id === deferred.bettorId);
+        if (!bettor) return;
+
+        if (settleBets(bettor, deferred.landedSpaceId, deferred.remainingBets)) {
+          resolveSpaceLanding(bettor, deferred.landedSpaceId);
         }
       }
 
@@ -2200,14 +2493,14 @@
         player.pos = newPos;
         Sound.step();
 
-        // Průchod nebo zastavení na poli START -> prémie 2 000
+        // Průchod nebo zastavení na poli START -> prémie
         if (oldPos + steps >= 40) {
-          player.money += 2000;
+          player.money += START_BONUS;
           Sound.coin();
-          addLog(`${player.name} prošel přes START a získal prémii 2 000.`);
+          addLog(`${player.name} prošel přes START a získal prémii ${fmt(START_BONUS)}.`);
         }
 
-        evaluateActiveBet(player, newPos, oldPos + steps >= 40);
+        if (!settleBets(player, newPos)) return;
 
         resolveSpaceLanding(player, newPos);
       }
@@ -2215,9 +2508,15 @@
       function resolveSpaceLanding(player, spaceId) {
         const sp = BOARD_SPACES[spaceId];
 
-        if (sp.kind === 'start' || sp.kind === 'parking' || sp.kind === 'distanc') {
+        if (sp.kind === 'distanc') {
+          sendToDistanc(player, `${player.name} stoupl na pole DISTANC a musí čekat na vyjetí.`);
+          renderApp();
+          scheduleAIIfNeeded();
+          return;
+        }
+
+        if (sp.kind === 'start' || sp.kind === 'parking') {
           if (sp.kind === 'parking') addLog(`${player.name} odpočívá na Parkovišti.`);
-          if (sp.kind === 'distanc') addLog(`${player.name} je na poli Distanc pouze na návštěvě.`);
           state.turnPhase = state.canRollAgain ? 'roll' : 'end';
           renderApp();
           scheduleAIIfNeeded();
@@ -2265,12 +2564,17 @@
           return;
         }
 
-        // Cizí karta -> platba výhry majiteli (pokud majitel není na Distanci)
+        // Cizí karta -> platba výhry majiteli
         const owner = state.players.find((pl) => pl.id === own.ownerId);
         const rent = calculateRent(sp, state.lastRoll);
 
-        if (owner.inDistanc) {
-          addLog(`Majitel ${owner.name} je na DISTANCI, proto za ${sp.name} nevybírá žádnou výhru!`);
+        if (owner.inDistanc && sp.kind === 'horse' && rent > 0) {
+          chargePlayer(
+            player,
+            rent,
+            owner.id,
+            `${player.name} platí ${fmt(rent)} hráči ${owner.name} za prohlídku stáje ${sp.name}.`
+          );
         } else if (rent > 0) {
           chargePlayer(
             player,
@@ -2280,17 +2584,7 @@
           );
         }
 
-        // Možnost sázky na cizího koně s alespoň 3 dostihy
-        if (
-          state.turnPhase !== 'debt' &&
-          sp.kind === 'horse' &&
-          (own.races || 0) >= 3 &&
-          !owner.inDistanc &&
-          player.money >= 500
-        ) {
-          state.pendingBet = { spaceId: sp.id, ownerId: owner.id };
-          state.turnPhase = 'action';
-        } else if (state.turnPhase !== 'debt') {
+        if (state.turnPhase !== 'debt') {
           state.turnPhase = state.canRollAgain ? 'roll' : 'end';
         }
 
@@ -2329,31 +2623,326 @@
         scheduleAIIfNeeded();
       }
 
-      function placeBet(amount) {
+      function bettableHorses(player) {
+        return BOARD_SPACES.filter((space) => {
+          const own = state.ownership[space.id];
+          return (
+            space.kind === 'horse' &&
+            own &&
+            own.ownerId !== player.id &&
+            (own.races || 0) >= 3 &&
+            state.players.some((owner) => owner.id === own.ownerId && !owner.bankrupt)
+          );
+        });
+      }
+
+      function openBetModal() {
         const p = currentPlayer();
-        const bet = state.pendingBet;
-        if (!bet) return;
-        if (p.money < amount) {
-          showToast('Nemáš dostatek hotovosti na sázku.');
+        if (!p || state.turnPhase !== 'roll' || state.canRollAgain || state.pendingBets.length) return;
+        const horses = bettableHorses(p);
+        if (!horses.length) {
+          showToast('Momentálně není žádný soupeřův kůň se 3 nebo více dostihy.');
           return;
         }
-        p.money -= amount;
-        p.activeBet = { spaceId: bet.spaceId, ownerId: bet.ownerId, amount };
-        state.pendingBet = null;
+
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        const optionsHtml = horses.map((space) => {
+          const owner = state.players.find((player) => player.id === state.ownership[space.id].ownerId);
+          return `
+            <label style="display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.1);">
+              <span><strong>${escapeHtml(space.name)}</strong><small style="display:block;color:#aab8ad;">${escapeHtml(owner.name)} • ${state.ownership[space.id].races} dostihy</small></span>
+              <input class="bet-amount" type="number" min="0" step="1" value="0" data-space-id="${space.id}" aria-label="Sázka na ${escapeHtml(space.name)}" style="width:100%;padding:8px;border-radius:8px;">
+            </label>
+          `;
+        }).join('');
+
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+            <div class="modal-box">
+              <div class="modal-header">
+                <div class="modal-title">Sázky před hodem</div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+              </div>
+              <p style="margin:0 0 12px;color:#cfe0d1;">Zadej vklad na jednoho nebo více soupeřových koní s alespoň 3 dostihy. Při trefení koně jeho majitel vyplatí 10× vklad; jinak získá tvůj vklad.</p>
+              <div style="max-height:45vh;overflow:auto;">${optionsHtml}</div>
+              <p style="margin:12px 0;color:#ffe594;">Tvoje hotovost: <strong>${fmt(p.money)}</strong></p>
+              <div class="btn-grid">
+                <button class="btn btn-gold" onclick="placeBets()">Potvrdit sázky</button>
+                <button class="btn btn-outline" onclick="closeModal()">Zrušit</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function placeBets() {
+        const p = currentPlayer();
+        const root = document.getElementById('modal-root');
+        if (!p || !root || state.turnPhase !== 'roll' || state.canRollAgain || state.pendingBets.length) return;
+        const enteredBets = [...root.querySelectorAll('.bet-amount')]
+          .map((input) => ({ spaceId: Number(input.dataset.spaceId), amount: Number(input.value) }));
+        if (enteredBets.some((bet) => !Number.isSafeInteger(bet.amount) || bet.amount < 0)) {
+          showToast('Vklad musí být celé nezáporné číslo.');
+          return;
+        }
+        const bets = enteredBets.filter((bet) => bet.amount > 0);
+        if (!bets.length) {
+          showToast('Zadej alespoň jeden kladný vklad.');
+          return;
+        }
+        const eligible = new Set(bettableHorses(p).map((space) => space.id));
+        if (bets.some((bet) => !eligible.has(bet.spaceId))) {
+          showToast('Některý vybraný kůň už nesplňuje podmínky sázky.');
+          return;
+        }
+        const total = bets.reduce((sum, bet) => sum + bet.amount, 0);
+        if (total > p.money) {
+          showToast('Na tyto sázky nemáš dostatek hotovosti.');
+          return;
+        }
+        p.money -= total;
+        state.pendingBets = bets.map((bet) => ({
+          ...bet,
+          ownerId: state.ownership[bet.spaceId].ownerId,
+        }));
         Sound.coin();
-        addLog(
-          `${p.name} vsadil ${fmt(amount)} na koně ${BOARD_SPACES[bet.spaceId].name} (případná výhra ${fmt(amount * 10)}).`
-        );
-        state.turnPhase = state.canRollAgain ? 'roll' : 'end';
+        addLog(`${p.name} vsadil celkem ${fmt(total)} před hodem.`);
+        closeModal();
         renderApp();
         scheduleAIIfNeeded();
       }
 
-      function skipBet() {
-        state.pendingBet = null;
-        state.turnPhase = state.canRollAgain ? 'roll' : 'end';
+      function tradeSideIsValid(playerId, money, propertyIds) {
+        const player = state.players.find((other) => other.id === playerId);
+        if (
+          !player ||
+          player.bankrupt ||
+          !Array.isArray(propertyIds) ||
+          !Number.isSafeInteger(money) ||
+          money < 0 ||
+          money > player.money ||
+          propertyIds.some((spaceId) => !Number.isInteger(spaceId) || !BOARD_SPACES[spaceId])
+        ) return false;
+        const selected = new Set(propertyIds);
+        if (selected.size !== propertyIds.length) return false;
+        if (propertyIds.some((spaceId) => state.ownership[spaceId]?.ownerId !== playerId)) return false;
+
+        for (const spaceId of propertyIds) {
+          const space = BOARD_SPACES[spaceId];
+          if (space?.kind !== 'horse') continue;
+          const stable = getStableSpaces(space.stable);
+          const stableHasRaces = stable.some((horse) => (state.ownership[horse.id]?.races || 0) > 0);
+          if (
+            stableHasRaces &&
+            stable.some((horse) => (
+              state.ownership[horse.id]?.ownerId !== playerId || !selected.has(horse.id)
+            ))
+          ) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function tradeOfferIsValid(trade) {
+        if (
+          !trade ||
+          trade.fromId === trade.toId ||
+          !trade.offer ||
+          !trade.request ||
+          !Array.isArray(trade.offer.propertyIds) ||
+          !Array.isArray(trade.request.propertyIds)
+        ) return false;
+        return (
+          tradeSideIsValid(trade.fromId, trade.offer.money, trade.offer.propertyIds) &&
+          tradeSideIsValid(trade.toId, trade.request.money, trade.request.propertyIds)
+        );
+      }
+
+      function openTradeModal() {
+        const from = currentPlayer();
+        if (!from || state.turnPhase !== 'end' || state.pendingTrade) return;
+        const recipients = alivePlayers().filter((player) => player.id !== from.id);
+        if (!recipients.length) return;
+
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+            <div class="modal-box">
+              <div class="modal-header">
+                <div class="modal-title">S kým chceš smlouvat?</div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+              </div>
+              <p style="margin:0 0 12px;color:#cfe0d1;">Vyber hráče, kterému chceš nabídnout směnu.</p>
+              <div style="display:grid;gap:8px;">
+                ${recipients.map((player) => {
+                  const propertyCount = BOARD_SPACES.filter((space) => state.ownership[space.id]?.ownerId === player.id).length;
+                  return `
+                    <button class="btn btn-outline" style="width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;" onclick="openTradeOfferModal(${player.id})">
+                      <span><strong>${escapeHtml(player.name)}</strong>${player.isAI ? ' · BOT' : ''}<small style="display:block;color:#aab8ad;">${propertyCount} karet</small></span>
+                      <span>${fmt(player.money)} Kč</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div style="text-align:right;margin-top:12px;">
+                <button class="btn btn-outline" onclick="closeModal()">Zrušit</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function openTradeOfferModal(toId) {
+        const from = currentPlayer();
+        const recipient = state.players.find((player) => player.id === toId);
+        if (!from || !recipient || recipient.id === from.id || recipient.bankrupt || state.turnPhase !== 'end' || state.pendingTrade) return;
+
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        const propertyOptions = (playerId, side) => BOARD_SPACES
+          .filter((space) => state.ownership[space.id]?.ownerId === playerId)
+          .map((space) => {
+            const races = state.ownership[space.id].races || 0;
+            return `
+              <label style="display:flex;gap:8px;align-items:center;padding:5px 0;">
+                <input type="checkbox" name="${side}-property" value="${space.id}">
+                <span>${escapeHtml(space.name)}${races ? ` • ${races === 5 ? 'Hlavní dostih' : `${races} dostihy`}` : ''}</span>
+              </label>
+            `;
+          })
+          .join('') || '<small style="color:#aab8ad;">Žádné karty</small>';
+
+        root.innerHTML = `
+          <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+            <div class="modal-box">
+              <div class="modal-header">
+                <div class="modal-title">Směna s ${escapeHtml(recipient.name)}</div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+              </div>
+              <p style="margin:0 0 12px;color:#cfe0d1;">Můžeš kombinovat karty a hotovost na obou stranách nabídky.</p>
+              <div class="manage-item">
+                <strong>Co nabízíš ty?</strong>
+                <label style="display:block;margin:8px 0;">Hotovost:
+                  <input id="trade-offer-money" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border-radius:8px;">
+                </label>
+                <div id="trade-offer-properties">${propertyOptions(from.id, 'offer')}</div>
+              </div>
+              <div class="manage-item">
+                <strong>Co chceš za to od ${escapeHtml(recipient.name)}?</strong>
+                <label style="display:block;margin:8px 0;">Hotovost:
+                  <input id="trade-request-money" type="number" min="0" step="1" value="0" style="width:100%;padding:8px;border-radius:8px;">
+                </label>
+                <div id="trade-request-properties">${propertyOptions(recipient.id, 'request')}</div>
+              </div>
+              <input id="trade-recipient" type="hidden" value="${recipient.id}">
+              <div class="btn-grid">
+                <button class="btn btn-gold" onclick="submitTradeOffer()">Odeslat nabídku</button>
+                <button class="btn btn-outline" onclick="openTradeModal()">Zpět k výběru hráče</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function submitTradeOffer() {
+        const from = currentPlayer();
+        const root = document.getElementById('modal-root');
+        if (!from || !root || state.turnPhase !== 'end' || state.pendingTrade) return;
+        const toId = Number(root.querySelector('#trade-recipient').value);
+        const offer = {
+          money: Number(root.querySelector('#trade-offer-money').value),
+          propertyIds: [...root.querySelectorAll('input[name="offer-property"]:checked')].map((input) => Number(input.value)),
+        };
+        const request = {
+          money: Number(root.querySelector('#trade-request-money').value),
+          propertyIds: [...root.querySelectorAll('input[name="request-property"]:checked')].map((input) => Number(input.value)),
+        };
+        const trade = {
+          fromId: from.id,
+          fromUid: from.uid || null,
+          toId,
+          toUid: state.players.find((player) => player.id === toId)?.uid || null,
+          offer,
+          request,
+        };
+        if (!Number.isSafeInteger(offer.money) || !Number.isSafeInteger(request.money) || !tradeOfferIsValid(trade)) {
+          showToast('Nabídka obsahuje neplatnou hotovost nebo kartu. Stáj s dostihy musí být převedena celá.');
+          return;
+        }
+        if (offer.money + request.money === 0 && !offer.propertyIds.length && !request.propertyIds.length) {
+          showToast('Nabídka směny je prázdná.');
+          return;
+        }
+
+        state.pendingTrade = trade;
+        closeModal();
+        const recipient = state.players.find((player) => player.id === toId);
+        if (recipient.isAI) {
+          if (evaluateBotTrade(trade)) acceptTrade();
+          else declineTrade();
+          return;
+        }
+        addLog(`${from.name} navrhl směnu hráči ${recipient.name}.`);
         renderApp();
-        scheduleAIIfNeeded();
+      }
+
+      function tradeAssetValue(money, propertyIds) {
+        return money + propertyIds.reduce((total, spaceId) => {
+          const space = BOARD_SPACES[spaceId];
+          const races = state.ownership[spaceId]?.races || 0;
+          return total + space.price + (space.kind === 'horse' ? races * space.raceCost : 0);
+        }, 0);
+      }
+
+      function evaluateBotTrade(trade) {
+        const offered = tradeAssetValue(trade.offer.money, trade.offer.propertyIds);
+        const requested = tradeAssetValue(trade.request.money, trade.request.propertyIds);
+        return offered >= requested;
+      }
+
+      function acceptTrade() {
+        const trade = state.pendingTrade;
+        if (!trade || !tradeOfferIsValid(trade)) {
+          showToast('Směnu nelze provést, protože se změnil zůstatek nebo vlastnictví karet.');
+          return;
+        }
+        const from = state.players.find((player) => player.id === trade.fromId);
+        const to = state.players.find((player) => player.id === trade.toId);
+        const respondingUid = multiplayer.active && trade.toUid === multiplayer.uid;
+        if (respondingUid) multiplayer.tradeResponsePending = true;
+
+        from.money += trade.request.money - trade.offer.money;
+        to.money += trade.offer.money - trade.request.money;
+        trade.offer.propertyIds.forEach((spaceId) => { state.ownership[spaceId].ownerId = to.id; });
+        trade.request.propertyIds.forEach((spaceId) => { state.ownership[spaceId].ownerId = from.id; });
+        state.pendingTrade = null;
+        addLog(`${from.name} a ${to.name} uzavřeli směnu.`);
+        closeModal();
+        if (state.turnPhase === 'debt') checkDebtSettled();
+        renderApp();
+      }
+
+      function declineTrade() {
+        const trade = state.pendingTrade;
+        if (!trade) return;
+        const recipient = state.players.find((player) => player.id === trade.toId);
+        if (multiplayer.active && trade.toUid === multiplayer.uid) multiplayer.tradeResponsePending = true;
+        state.pendingTrade = null;
+        addLog(`${recipient.name} odmítl nabídku směny.`);
+        closeModal();
+        renderApp();
+      }
+
+      function cancelTradeOffer() {
+        const trade = state.pendingTrade;
+        if (!trade || trade.fromId !== currentPlayer()?.id) return;
+        state.pendingTrade = null;
+        addLog(`${currentPlayer().name} stáhl nabídku směny.`);
+        renderApp();
       }
 
       function drawCard(player, deckType) {
@@ -2406,7 +2995,6 @@
           state.turnPhase = state.canRollAgain ? 'roll' : 'end';
         } else if (card.type === 'back') {
           player.pos = (player.pos - card.steps + 40) % 40;
-          evaluateActiveBet(player, player.pos);
           resolveSpaceLanding(player, player.pos);
           return;
         } else if (card.type === 'goto') {
@@ -2415,11 +3003,10 @@
           const passedStart = card.collectStart && (stepsToTarget > 0 && oldPos + stepsToTarget >= 40);
           player.pos = card.target;
           if (passedStart || card.target === 0) {
-            player.money += 2000;
+            player.money += START_BONUS;
             Sound.coin();
-            addLog(`${player.name} získal prémii 2 000 za Start.`);
+            addLog(`${player.name} získal prémii ${fmt(START_BONUS)} za Start.`);
           }
-          evaluateActiveBet(player, player.pos, passedStart);
           resolveSpaceLanding(player, player.pos);
           return;
         }
@@ -2433,7 +3020,7 @@
         const previousPlayer = currentPlayer();
         state.drawnCard = null;
         state.pendingPurchase = null;
-        state.pendingBet = null;
+        state.pendingBets = [];
         state.consecutiveSixes = 0;
         state.canRollAgain = false;
         state.diceRolls = [];
@@ -2455,7 +3042,7 @@
       let aiTimer = null;
       function scheduleAIIfNeeded() {
         clearTimeout(aiTimer);
-        if (state.screen !== 'game') return;
+        if (state.screen !== 'game' || (multiplayer.active && multiplayer.role !== 'host')) return;
         const p = currentPlayer();
         if (!p || !p.isAI || p.bankrupt) return;
 
@@ -2474,8 +3061,6 @@
               } else {
                 skipPurchase();
               }
-            } else if (state.pendingBet !== null) {
-              skipBet();
             }
           } else if (state.turnPhase === 'debt') {
             // AI se pokusí prodat dostihy a karty, jinak bankrotuje
@@ -2577,7 +3162,7 @@
           return `
             <div class="tile tile-corner tile-start ${isCurrentTile ? 'active-tile' : ''}" style="grid-row:${row};grid-column:${col}" onclick="inspectSpace(${sp.id})">
               <div class="tile-name">START</div>
-              <div style="font-size:clamp(0.48rem,0.86vw,0.7rem);font-weight:800;color:#fef08a;">+2 000</div>
+              <div style="font-size:clamp(0.48rem,0.86vw,0.7rem);font-weight:800;color:#fef08a;">+${fmt(START_BONUS)}</div>
               <div class="tile-tokens">${tokensHtml}</div>
             </div>
           `;
@@ -2661,11 +3246,19 @@
 
       function renderPlayersPanel() {
         const sndIcon = Sound.isEnabled() ? '#i-snd-on' : '#i-snd-off';
+        const activePlayer = currentPlayer();
+        const canProposeTrade =
+          activePlayer &&
+          !activePlayer.isAI &&
+          !activePlayer.bankrupt &&
+          state.turnPhase === 'end' &&
+          !state.pendingTrade &&
+          (!multiplayer.active || activePlayer.uid === multiplayer.uid);
         const eventCount = state.logs.length;
         const eventCountLabel =
           eventCount === 1 ? '1 událost' : eventCount >= 2 && eventCount <= 4 ? `${eventCount} události` : `${eventCount} událostí`;
         const historyHtml = state.logs.length
-          ? state.logs.map((entry) => `<li class="game-history-item">${entry}</li>`).join('')
+          ? state.logs.map((entry) => `<li class="game-history-item">${escapeHtml(entry)}</li>`).join('')
           : '<li class="game-history-item">Zatím bez událostí.</li>';
         const playersHtml = state.players
           .map((player, index) => {
@@ -2677,7 +3270,9 @@
             const location = player.bankrupt
               ? 'Bankrot'
               : player.inDistanc
-              ? 'DISTANC'
+              ? 'V DISTANCI'
+              : player.pos === 10
+              ? 'DISTANC – volný'
               : BOARD_SPACES[player.pos]?.name || 'START';
             const assetsHtml = ownedSpaces.length
               ? ownedSpaces
@@ -2709,7 +3304,7 @@
                   </div>
                   <div class="player-summary-info">
                     <div class="player-summary-name-row">
-                      <span class="player-summary-name">${player.name}</span>
+                      <span class="player-summary-name">${escapeHtml(player.name)}</span>
                       ${index === state.currentIdx && !player.bankrupt ? '<span class="player-summary-turn">NA TAHU</span>' : ''}
                     </div>
                     <div class="player-summary-meta">${location}${player.isAI ? ' · BOT' : ''}${player.escapeCards ? ` · karta distance ×${player.escapeCards}` : ''}</div>
@@ -2734,6 +3329,15 @@
               </button>
               <button class="btn-icon" onclick="returnToLobby()">Nová hra</button>
             </div>
+            <button
+              class="btn btn-gold"
+              style="width:100%;margin-bottom:12px;"
+              onclick="openTradeModal()"
+              title="${canProposeTrade ? 'Vyber hráče a navrhni směnu.' : 'Směnu můžeš navrhnout po vyhodnocení svého tahu.'}"
+              ${canProposeTrade ? '' : 'disabled'}
+            >
+              ${state.pendingTrade ? 'Směna čeká na odpověď' : 'Směna s hráčem'}
+            </button>
             <div class="players-panel-heading">
               <span>Hráči</span>
               <span class="players-panel-count">${alivePlayers().length} ve hře</span>
@@ -2753,6 +3357,7 @@
       function renderApp() {
         const app = document.getElementById('app');
         if (!app) return;
+        publishOnlineGameState();
         const sndIcon = Sound.isEnabled() ? '#i-snd-on' : '#i-snd-off';
 
         const headerHtml = `
@@ -2775,7 +3380,7 @@
                 <svg class="icon"><use href="${sndIcon}"></use></svg>
               </button>
               ${
-                state.screen !== 'lobby'
+                state.screen === 'game' || state.screen === 'victory'
                   ? `<button class="btn-icon" onclick="returnToLobby()">
                       <svg class="icon"><use href="#i-exit"></use></svg>
                       <span>Nová hra</span>
@@ -2786,17 +3391,121 @@
           </header>
         `;
 
+        if (state.screen === 'mode') {
+          app.innerHTML = `
+            ${headerHtml}
+            <div class="lobby-wrap">
+              <div class="lobby-card">
+                <div class="lobby-head">
+                  <h1>Jak chceš hrát?</h1>
+                  <p>Vyber si herní režim.</p>
+                </div>
+                <div class="mode-options">
+                  <button class="mode-option" onclick="chooseBotMode()">
+                    <span class="mode-option-title">Proti botům</span>
+                    <span class="mode-option-description">Zahraj si proti počítači. Počet a typ hráčů můžeš upravit před začátkem hry.</span>
+                  </button>
+                  <button class="mode-option" onclick="openOnlineLobby()">
+                    <span class="mode-option-title">S kamarádem přes kód</span>
+                    <span class="mode-option-description">Vytvoř místnost a pošli kamarádům kód k připojení.</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.screen === 'online') {
+          app.innerHTML = `
+            ${headerHtml}
+            <div class="lobby-wrap">
+              <div class="lobby-card">
+                <div class="lobby-head">
+                  <h1>Hra s kamarády</h1>
+                  <p>Založ místnost a sdílej kód, nebo zadej kód od kamaráda.</p>
+                </div>
+                <div class="online-form">
+                  <label class="online-field" for="online-player-name">
+                    Tvoje jméno
+                    <input class="online-input" id="online-player-name" maxlength="20" value="${escapeHtml(state.setupPlayers[0]?.name || '')}" placeholder="Zadej své jméno" />
+                  </label>
+                  <button class="btn btn-gold" onclick="createOnlineRoom()">Vytvořit místnost</button>
+                  <label class="online-field" for="online-room-code">
+                    Kód místnosti
+                    <input class="online-input" id="online-room-code" maxlength="10" autocomplete="off" placeholder="Zadej 10místný kód" />
+                  </label>
+                  <button class="btn btn-green" onclick="joinOnlineRoom()">Připojit se ke hře</button>
+                  <button class="btn btn-outline" onclick="returnToMode()">Zpět</button>
+                </div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.screen === 'onlineLobby') {
+          const isHost = multiplayer.role === 'host';
+          const participantsHtml = state.setupPlayers
+            .map(
+              (player) => `
+                <li>${escapeHtml(player.name)}${player.uid === multiplayer.roomHostUid ? ' · HOSTITEL' : ''}</li>
+              `
+            )
+            .join('');
+          app.innerHTML = `
+            ${headerHtml}
+            <div class="lobby-wrap">
+              <div class="lobby-card">
+                <div class="lobby-head">
+                  <h1>${isHost ? 'Místnost je připravená' : 'Připojeno k místnosti'}</h1>
+                  <p>${isHost ? 'Pošli tento kód kamarádům. Hru můžeš spustit, až se připojí alespoň jeden další hráč.' : 'Čekáme, až hostitel spustí hru.'}</p>
+                </div>
+                <div class="online-room-code" aria-label="Kód místnosti">${multiplayer.roomCode}</div>
+                <div style="text-align:center;">
+                  <button class="btn btn-outline btn-sm" onclick="copyRoomCode()">Kopírovat kód</button>
+                </div>
+                <ul class="online-player-list">${participantsHtml || '<li>Načítám hráče…</li>'}</ul>
+                <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;">
+                  <button class="btn btn-outline" onclick="returnToLobby()">Opustit místnost</button>
+                  ${
+                    isHost
+                      ? `<button class="btn btn-gold" onclick="startOnlineGame()" ${state.setupPlayers.length < 2 ? 'disabled' : ''}>Spustit hru (${state.setupPlayers.length}/6)</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
         if (state.screen === 'lobby') {
+          const humanCount = state.setupPlayers.filter((player) => !player.isAI).length;
+          const botCount = state.setupPlayers.length - humanCount;
+          const maxBotCount = 6 - humanCount;
+          const botCountOptions = Array.from({ length: maxBotCount + 1 }, (_, count) => `
+            <option value="${count}" ${count === botCount ? 'selected' : ''}>${count}</option>
+          `).join('');
           const rowsHtml = state.setupPlayers
             .map(
               (p, idx) => `
               <div class="player-setup-row">
                 <div class="setup-swatch" style="background:${p.color}">
                 </div>
-                <select class="setup-select" aria-label="Typ hráče ${idx + 1}" onchange="updateSetupAI(${idx}, this.value)">
+                <select class="setup-select" aria-label="Typ hráče ${idx + 1}" onchange="updateSetupAI(${idx}, this.value)" ${idx === 0 ? 'disabled' : ''}>
                   <option value="human" ${!p.isAI ? 'selected' : ''}>Člověk</option>
                   <option value="ai" ${p.isAI ? 'selected' : ''}>Bot (AI)</option>
                 </select>
+                <input
+                  class="setup-name"
+                  type="text"
+                  maxlength="20"
+                  aria-label="${idx === 0 ? 'Tvoje jméno' : `Jméno hráče ${idx + 1}`}"
+                  placeholder="${idx === 0 ? 'Tvoje jméno' : 'Jméno hráče'}"
+                  value="${escapeHtml(p.name)}"
+                  oninput="updateSetupName(${idx}, this.value)"
+                />
                 ${
                   state.setupPlayers.length > 2
                     ? `<button class="btn btn-red btn-sm" onclick="removeSetupPlayer(${idx})">✕</button>`
@@ -2812,17 +3521,26 @@
             <div class="lobby-wrap">
               <div class="lobby-card">
                 <div class="lobby-head">
-                  <h1>Dostihy a sázky</h1>
+                  <h1>Hra proti botům</h1>
                   <p>Klasická česká obchodní hra pro 2–6 hráčů • Počáteční vklad 30 000</p>
                 </div>
+                <label class="setup-bot-count" for="setup-bot-count">
+                  <span>Počet botů</span>
+                  <select class="setup-select" id="setup-bot-count" onchange="setSetupBotCount(this.value)">
+                    ${botCountOptions}
+                  </select>
+                </label>
                 <div class="player-setup-list">${rowsHtml}</div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between;">
-                  <button class="btn btn-outline" onclick="addSetupPlayer()" ${state.setupPlayers.length >= 6 ? 'disabled' : ''}>
-                    + Přidat hráče (${state.setupPlayers.length}/6)
-                  </button>
-                  <button class="btn btn-gold" onclick="startGame()">
-                    Spustit hru
-                  </button>
+                  <button class="btn btn-outline" onclick="returnToMode()">Zpět</button>
+                  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-outline" onclick="addSetupPlayer()" ${state.setupPlayers.length >= 6 ? 'disabled' : ''}>
+                      + Přidat hráče (${state.setupPlayers.length}/6)
+                    </button>
+                    <button class="btn btn-gold" onclick="startGame()">
+                      Spustit hru
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2849,7 +3567,24 @@
 
         /* Obrazovka samotné hry */
         const p = currentPlayer();
-        const isHumanTurn = p && !p.isAI && !p.bankrupt;
+        const isHumanTurn =
+          p && !p.isAI && !p.bankrupt && (!multiplayer.active || p.uid === multiplayer.uid);
+        const pendingTrade = state.pendingTrade;
+        const tradeRecipient = pendingTrade
+          ? state.players.find((player) => player.id === pendingTrade.toId)
+          : null;
+        const localTradeResponder = multiplayer.active
+          ? state.players.find((player) => player.uid === multiplayer.uid)
+          : tradeRecipient;
+        const canRespondToTrade =
+          pendingTrade &&
+          tradeRecipient &&
+          !tradeRecipient.isAI &&
+          localTradeResponder?.id === tradeRecipient.id;
+        const tradePartSummary = (money, propertyIds) => {
+          const names = propertyIds.map((spaceId) => BOARD_SPACES[spaceId]?.name).filter(Boolean);
+          return [money > 0 ? `${fmt(money)} hotovosti` : '', ...names].filter(Boolean).join(' + ') || 'nic';
+        };
 
         const spacesHtml = BOARD_SPACES.map(renderSpace).join('');
 
@@ -2866,10 +3601,24 @@
 
         // Ovládací panel podle fáze tahu
         let controlsHtml = '';
-        if (!isHumanTurn) {
+        if (canRespondToTrade) {
+          const offerer = state.players.find((player) => player.id === pendingTrade.fromId);
           controlsHtml = `
             <div class="action-desc">
-              Počítač právě hraje.
+              <strong>${escapeHtml(offerer.name)}</strong> nabízí směnu:<br>
+              ${escapeHtml(tradePartSummary(pendingTrade.offer.money, pendingTrade.offer.propertyIds))}
+              za
+              ${escapeHtml(tradePartSummary(pendingTrade.request.money, pendingTrade.request.propertyIds))}.
+            </div>
+            <div class="btn-grid">
+              <button class="btn btn-green" onclick="acceptTrade()">Přijmout</button>
+              <button class="btn btn-red" onclick="declineTrade()">Odmítnout</button>
+            </div>
+          `;
+        } else if (!isHumanTurn) {
+          controlsHtml = `
+            <div class="action-desc">
+              ${multiplayer.active && p && !p.isAI ? `Čeká se na tah hráče ${escapeHtml(p.name)}.` : 'Počítač právě hraje.'}
             </div>
           `;
         } else if (state.turnPhase === 'roll') {
@@ -2877,12 +3626,27 @@
             <div class="action-desc">
               ${
                 p.inDistanc
-                  ? 'Jsi na <strong>DISTANCI</strong>. K návratu do hry potřebuješ hodit <strong>6</strong> nebo použít kartu <em>Zrušení distance</em>.'
+                  ? state.canRollAgain
+                    ? 'Hodil jsi <strong>6</strong> na DISTANCI. Hoď ještě jednou: při součtu <strong>12</strong> zůstaneš, při součtu <strong>7–11</strong> vyjedeš (například 6 + 2 = 8).'
+                    : 'K vyjetí z <strong>DISTANCE</strong> hoď <strong>6</strong> a potom ještě jednou. Při součtu <strong>12</strong> zůstáváš, při součtu <strong>7–11</strong> vyjedeš. Můžeš také použít kartu <em>Zrušení distance</em>.'
                   : state.canRollAgain
-                  ? 'Hodil jsi <strong>6</strong>! Klikni na druhou kostku pro hod navíc. Další šestka tě pošle na DISTANC.'
+                  ? 'Hodil jsi <strong>6</strong>! Zatím se neposouváš. Hoď znovu a potom se posuneš o součet obou hodů. Druhá šestka tě pošle na DISTANC.'
+                  : p.pos === 10
+                  ? 'Jsi na poli <strong>DISTANC</strong>, ale nejsi zadržený. Házíš normálně.'
                   : 'Klikni na kostku uprostřed plánu a posuň se podle hodu.'
               }
+              <br /><small>Mezerník: hodit kostkou</small>
             </div>
+            ${
+              !p.inDistanc && !state.canRollAgain && !state.pendingBets.length && bettableHorses(p).length
+                ? '<button class="btn btn-gold" style="width:100%;" onclick="openBetModal()">Vsadit před hodem</button>'
+                : ''
+            }
+            ${
+              state.pendingBets.length
+                ? `<div class="action-desc">Sázky za ${fmt(state.pendingBets.reduce((sum, bet) => sum + bet.amount, 0))} jsou připravené. Hoď kostkou.</div>`
+                : ''
+            }
             ${
               p.inDistanc && p.escapeCards > 0
                 ? `<button class="btn btn-green" style="width:100%;" onclick="useEscapeCard()">
@@ -2907,18 +3671,6 @@
               </button>
             </div>
           `;
-        } else if (state.turnPhase === 'action' && state.pendingBet !== null) {
-          const sp = BOARD_SPACES[state.pendingBet.spaceId];
-          controlsHtml = `
-            <div class="action-desc">
-              Kůň <strong>${sp.name}</strong> má alespoň 3 dostihy! Můžeš si na něj vsadit (výhra = 10× vklad při trefení pole před dalším průjezdem přes START).
-            </div>
-            <div class="btn-grid">
-              <button class="btn btn-gold btn-sm" onclick="placeBet(500)" ${p.money < 500 ? 'disabled' : ''}>Vsadit 500</button>
-              <button class="btn btn-gold btn-sm" onclick="placeBet(1000)" ${p.money < 1000 ? 'disabled' : ''}>Vsadit 1 000</button>
-            </div>
-            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="skipBet()">Nesázet</button>
-          `;
         } else if (state.turnPhase === 'debt') {
           controlsHtml = `
             <div class="action-desc" style="border-color:#ef4444;">
@@ -2929,10 +3681,19 @@
               <button class="btn btn-red" onclick="declareBankruptcy(currentPlayer())">Bankrot</button>
             </div>
           `;
+        } else if (pendingTrade?.fromId === p.id) {
+          const recipient = state.players.find((player) => player.id === pendingTrade.toId);
+          controlsHtml = `
+            <div class="action-desc">Čeká se na odpověď hráče ${escapeHtml(recipient.name)} na nabídku směny.</div>
+            <div class="btn-grid">
+              <button class="btn btn-outline" onclick="cancelTradeOffer()">Stáhnout nabídku</button>
+              <button class="btn btn-gold" onclick="nextTurn()">Ukončit tah ➔</button>
+            </div>
+          `;
         } else {
           controlsHtml = `
             <div class="action-desc">
-              Tah vyhodnocen. Můžeš spravovat své stáje a dostihy nebo předat tah dalšímu hráči.
+              Tah vyhodnocen. Můžeš spravovat své stáje a dostihy nebo předat tah dalšímu hráči. Stiskem mezerníku také ukončíš tah.
             </div>
             <div class="btn-grid">
               <button class="btn btn-outline" onclick="openManageModal()">Stáje & dostihy</button>
@@ -2953,7 +3714,7 @@
                     <div class="center-logo">Dostihová stáj</div>
                     <div class="turn-badge">
                       <span class="player-dot" style="background:${p.color};width:11px;height:11px;"></span>
-                      <span>Na tahu: ${p.name}</span>
+                      <span>Na tahu: ${escapeHtml(p.name)}</span>
                     </div>
                   </div>
 
@@ -3051,10 +3812,10 @@
           `;
         } else {
           const infoMap = {
-            start: 'Za každé projití nebo zastavení na poli START vyplatí banka 2 000.',
-            distanc: 'Pokud hráč stojí na poli DISTANC z trestu, čeká na hod 6 nebo použije kartu Zrušení distance. Po dobu pobytu na Distanci nevybírá výhry.',
+            start: `Za každé projití nebo zastavení na poli START vyplatí banka ${fmt(START_BONUS)}.`,
+            distanc: 'Kdo stoupne na pole DISTANC nebo je tam poslán, je zadržen. K vyjetí musí hodit 6 a potom ještě jednou. Při součtu 12 zůstává, při součtu 7–11 vyjede a posune se o součet. Může také použít kartu Zrušení distance.',
             parking: 'Bezpečné odpočinkové pole bez poplatků.',
-            doping: 'Okamžitý přesun na pole DISTANC bez nároku na prémii 2 000 za Start.',
+            doping: `Okamžitý přesun na pole DISTANC bez nároku na prémii ${fmt(START_BONUS)} za Start.`,
             clinic: `Poplatek bance za návštěvu kliniky ve výši ${fmt(sp.amount)}.`,
             finance: 'Vezmi si vrchní kartu z balíčku FINANCE a splň její pokyn.',
             chance: 'Vezmi si vrchní kartu z balíčku NÁHODA a splň její pokyn.',
@@ -3130,7 +3891,7 @@
                             : ''
                         }
                         <button class="btn btn-red btn-sm" onclick="sellProperty(${p.id}, ${sp.id}); openManageModal();" ${!sellPropOk ? 'disabled' : ''}>
-                          Prodat kartu (+${fmt(Math.floor(sp.price / 2))})
+                          Prodat kartu (+${fmt(sp.price)})
                         </button>
                       </div>
                     </div>
@@ -3169,12 +3930,13 @@
                 <button class="modal-close" onclick="closeModal()">✕</button>
               </div>
               <div style="display:flex;flex-direction:column;gap:8px;font-size:0.88rem;line-height:1.45;margin-bottom:14px;">
-                <p><strong>1. Počáteční vklad a Start:</strong> Každý hráč začíná s částkou <strong>30 000</strong>. Za každé projití nebo zastavení na poli START vyplácí banka <strong>2 000</strong>.</p>
-                <p><strong>2. Hod šestkou:</strong> Pokud hráč hodí 6, postupuje o 6 polí a hází ještě jednou. Hodí-li 6 podruhé za sebou, jde okamžitě na <strong>DISTANC</strong>.</p>
-                <p><strong>3. Distanc:</strong> Z Distance se hráč dostane pouze hodem <strong>6</strong> nebo použitím karty <em>Zrušení distance</em>. Hráč na Distanci nevybírá žádné výhry od soupeřů.</p>
+                <p><strong>1. Počáteční vklad a Start:</strong> Každý hráč začíná s částkou <strong>30 000</strong>. Za každé projití nebo zastavení na poli START vyplácí banka <strong>${fmt(START_BONUS)}</strong>.</p>
+                <p><strong>2. Hod šestkou:</strong> Po první šestce se hráč zatím neposune a hází ještě jednou. Poté postoupí o součet obou hodů. Hodí-li 6 podruhé za sebou, jde okamžitě na <strong>DISTANC</strong>.</p>
+                <p><strong>3. Distanc:</strong> Každý hráč, který stoupne na pole <strong>DISTANC</strong> nebo je tam poslán, je zadržen. K vyjetí musí nejdřív hodit <strong>6</strong> a potom ještě jednou. Při součtu <strong>12</strong> zůstává; při součtu <strong>7–11</strong> vyjede a posune se o tento součet (například 6 + 2 = 8). Může také použít kartu <em>Zrušení distance</em>. Majitel na Distanci nevybírá příjmy ze služeb ani trenérů. Za koně se platí základní poplatek za prohlídku stáje; při vlastnictví celé stáje se zdvojnásobí.</p>
                 <p><strong>4. Stáje a dostihy:</strong> Po zakoupení všech koní jedné barvy (celé stáje) se zdvojnásobí základní výhra a hráč může rovnoměrně dokupovat 1. až 4. dostih a poté <strong>Hlavní dostih</strong>.</p>
-                <p><strong>5. Sázky:</strong> Na cizího koně s alespoň 3 dostihy si může hráč při stoupnutí vsadit; trefí-li stejné pole před dalším průjezdem přes START, vyhrává desetinásobek sázky.</p>
-                <p><strong>6. Dluhy a bankrot:</strong> Nemá-li hráč dost hotovosti, prodává dostihy a karty bance za polovinu pořizovací ceny. Pokud dluh nepokryje, bankrotuje a vítězí poslední hráč ve hře.</p>
+                <p><strong>5. Sázky:</strong> Před hodem může hráč vsadit libovolné částky na jednoho nebo více soupeřových koní s alespoň 3 dostihy. Pokud na některého vsazeného koně v tomto tahu stoupne, jeho majitel vyplatí 10× vklad; za ostatní koně získá majitel vložené sázky.</p>
+                <p><strong>6. Dluhy a bankrot:</strong> Nemá-li hráč dost hotovosti, prodává dostihy bance za polovinu jejich ceny a karty bance za celou pořizovací cenu. Pokud dluh nepokryje, bankrotuje a vítězí poslední hráč ve hře.</p>
+                <p><strong>7. Směna:</strong> Na konci tahu lze nabídnout jinému hráči karty a hotovost za jeho karty nebo hotovost. Příjemce může nabídku přijmout či odmítnout. Stáj, ve které jsou dostihy, se převádí celá včetně všech koní a dostihů.</p>
               </div>
               <div style="text-align:right;">
                 <button class="btn btn-gold" onclick="closeModal()">Rozumím</button>
@@ -3194,15 +3956,422 @@
         renderApp();
       }
 
-      function returnToLobby() {
+      function getFirebaseSdk() {
+        if (location.protocol === 'file:') {
+          throw new Error('Online režim vyžaduje webovou adresu přes HTTPS; soubor index.html nelze otevřít přímo.');
+        }
+        if (
+          typeof firebase === 'undefined' ||
+          !firebase.apps.length ||
+          typeof firebase.auth !== 'function' ||
+          typeof firebase.database !== 'function'
+        ) {
+          throw new Error('Firebase SDK se nenačetl. Zkontroluj připojení k internetu a otevři hru přes webovou adresu.');
+        }
+        return firebase;
+      }
+
+      function formatOnlineError(error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (error?.code === 'PERMISSION_DENIED' || message === 'permission_denied') {
+          return 'Firebase odmítla přístup. Zkontroluj pravidla Realtime Database v database.rules.json.';
+        }
+        return message;
+      }
+
+      async function ensureAnonymousUser() {
+        const sdk = getFirebaseSdk();
+        const auth = sdk.auth();
+        const credential = auth.currentUser ? null : await auth.signInAnonymously();
+        const user = auth.currentUser || credential?.user;
+        if (!user) throw new Error('Anonymní přihlášení se nepodařilo.');
+        multiplayer.uid = user.uid;
+        return user;
+      }
+
+      function openOnlineLobby() {
+        state.screen = 'online';
+        renderApp();
+      }
+
+      function getOnlineName() {
+        const input = document.getElementById('online-player-name');
+        const name = input?.value.trim();
+        if (!name) {
+          showToast('Nejdřív zadej své jméno.');
+          input?.focus();
+          return null;
+        }
+        return name.slice(0, 20);
+      }
+
+      function generateRoomCode() {
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const bytes = new Uint8Array(10);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+      }
+
+      function activateRoom(roomCode, role, roomRef, participantSlot) {
+        multiplayer.active = true;
+        multiplayer.role = role;
+        multiplayer.roomCode = roomCode;
+        multiplayer.roomRef = roomRef;
+        multiplayer.roomHostUid = null;
+        multiplayer.participantSlot = participantSlot;
+        multiplayer.roomListener = (snapshot) => handleRoomSnapshot(snapshot);
+        roomRef.on(
+          'value',
+          multiplayer.roomListener,
+          (error) => {
+            console.error('Firebase room listener failed:', error);
+            showToast(`Chyba připojení k místnosti: ${error.message}`);
+          }
+        );
+        state.screen = 'onlineLobby';
+        renderApp();
+      }
+
+      async function createOnlineRoom() {
+        const name = getOnlineName();
+        if (!name) return;
+
+        try {
+          const sdk = getFirebaseSdk();
+          const user = await ensureAnonymousUser();
+          let createdRoom = null;
+          let roomCode = '';
+          let roomRef = null;
+
+          for (let attempt = 0; attempt < 5 && !createdRoom; attempt++) {
+            roomCode = generateRoomCode();
+            roomRef = sdk.database().ref(`rooms/${roomCode}`);
+            const room = {
+              hostUid: user.uid,
+              status: 'waiting',
+              createdAt: sdk.database.ServerValue.TIMESTAMP,
+              participants: {
+                '1': {
+                  uid: user.uid,
+                  name,
+                  joinedAt: sdk.database.ServerValue.TIMESTAMP,
+                },
+              },
+            };
+            const result = await roomRef.transaction((current) => (current === null ? room : undefined), undefined, false);
+            if (result.committed) createdRoom = room;
+          }
+
+          if (!createdRoom || !roomRef) throw new Error('Nepodařilo se vytvořit jedinečný kód místnosti. Zkus to znovu.');
+          state.setupPlayers = [{ uid: user.uid, name, isAI: false, color: PLAYER_COLORS[0].hex }];
+          activateRoom(roomCode, 'host', roomRef, '1');
+        } catch (error) {
+          console.error('Could not create Firebase room:', error);
+          showToast(`Místnost se nepodařilo vytvořit: ${formatOnlineError(error)}`);
+        }
+      }
+
+      async function joinOnlineRoom() {
+        const name = getOnlineName();
+        if (!name) return;
+        const codeInput = document.getElementById('online-room-code');
+        const roomCode = codeInput?.value.trim().toUpperCase() || '';
+        if (!/^[A-HJ-NP-Z2-9]{10}$/.test(roomCode)) {
+          showToast('Zadej platný 10místný kód místnosti.');
+          codeInput?.focus();
+          return;
+        }
+
+        try {
+          const sdk = getFirebaseSdk();
+          const user = await ensureAnonymousUser();
+          const roomRef = sdk.database().ref(`rooms/${roomCode}`);
+          const snapshot = await roomRef.get();
+          const room = snapshot.val();
+          if (!room) throw new Error('Místnost s tímto kódem neexistuje.');
+          if (room.status !== 'waiting') throw new Error('Tato hra už byla spuštěna.');
+
+          const participants = room.participants || {};
+          const existingSlot = Object.keys(participants).find((slot) => participants[slot]?.uid === user.uid);
+          const candidateSlots = existingSlot
+            ? [existingSlot]
+            : ['1', '2', '3', '4', '5', '6'].filter((slot) => !participants[slot]);
+          if (!candidateSlots.length) throw new Error('Místnost už je plná.');
+
+          const participant = {
+            uid: user.uid,
+            name,
+            joinedAt: sdk.database.ServerValue.TIMESTAMP,
+          };
+          let participantSlot = null;
+          for (const slot of candidateSlots) {
+            const result = await roomRef.child(`participants/${slot}`).transaction(
+              (current) => (current === null || current.uid === user.uid ? participant : undefined),
+              undefined,
+              false
+            );
+            if (result.committed) {
+              participantSlot = slot;
+              break;
+            }
+          }
+          if (!participantSlot) throw new Error('Místnost už je plná nebo se její stav změnil.');
+          activateRoom(roomCode, room.hostUid === user.uid ? 'host' : 'guest', roomRef, participantSlot);
+        } catch (error) {
+          console.error('Could not join Firebase room:', error);
+          showToast(`K místnosti se nepodařilo připojit: ${formatOnlineError(error)}`);
+        }
+      }
+
+      function sortParticipants(participants) {
+        return Object.values(participants || {}).sort((a, b) => {
+          if (a.uid === multiplayer.roomHostUid) return -1;
+          if (b.uid === multiplayer.roomHostUid) return 1;
+          const timeDifference = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
+          return timeDifference || String(a.uid).localeCompare(String(b.uid));
+        });
+      }
+
+      function handleRoomSnapshot(snapshot) {
+        const room = snapshot.val();
+        if (!room) {
+          const hadRoom = multiplayer.active;
+          clearRoomSession();
+          if (hadRoom) {
+            state.screen = 'mode';
+            renderApp();
+            showToast('Hostitel místnost ukončil.');
+          }
+          return;
+        }
+
+        multiplayer.roomHostUid = room.hostUid;
+        const participantEntry = Object.entries(room.participants || {}).find(([, player]) => player.uid === multiplayer.uid);
+        if (participantEntry) multiplayer.participantSlot = participantEntry[0];
+        if (room.status === 'waiting') {
+          state.setupPlayers = sortParticipants(room.participants).map((player, index) => ({
+            uid: player.uid,
+            name: player.name,
+            isAI: false,
+            color: PLAYER_COLORS[index]?.hex || PLAYER_COLORS[0].hex,
+          }));
+          if (state.screen !== 'onlineLobby') state.screen = 'onlineLobby';
+          renderApp();
+          return;
+        }
+
+        const envelope = room.gameState;
+        if (!envelope?.data) return;
+        multiplayer.knownCurrentPlayerUid = envelope.currentPlayerUid || null;
+        if (envelope.updatedBy === multiplayer.uid) return;
+
+        multiplayer.applyingRemoteState = true;
+        try {
+          Object.keys(state).forEach((key) => delete state[key]);
+          Object.assign(state, {
+            ...envelope.data,
+            ownership: envelope.data.ownership || {},
+            diceRolls: envelope.data.diceRolls || [],
+            financeDeck: envelope.data.financeDeck || [],
+            chanceDeck: envelope.data.chanceDeck || [],
+            logs: envelope.data.logs || [],
+            pendingPurchase: envelope.data.pendingPurchase ?? null,
+            pendingBets: envelope.data.pendingBets || [],
+            pendingTrade: envelope.data.pendingTrade
+              ? {
+                  ...envelope.data.pendingTrade,
+                  offer: {
+                    ...envelope.data.pendingTrade.offer,
+                    propertyIds: envelope.data.pendingTrade.offer?.propertyIds || [],
+                  },
+                  request: {
+                    ...envelope.data.pendingTrade.request,
+                    propertyIds: envelope.data.pendingTrade.request?.propertyIds || [],
+                  },
+                }
+              : null,
+            deferredBetSettlement: envelope.data.deferredBetSettlement
+              ? {
+                  ...envelope.data.deferredBetSettlement,
+                  remainingBets: envelope.data.deferredBetSettlement.remainingBets || [],
+                }
+              : null,
+            debtCreditorId: envelope.data.debtCreditorId ?? null,
+            drawnCard: envelope.data.drawnCard ?? null,
+          });
+          renderApp();
+        } finally {
+          multiplayer.applyingRemoteState = false;
+        }
+        scheduleAIIfNeeded();
+      }
+
+      function publishOnlineGameState() {
+        if (
+          !multiplayer.active ||
+          !multiplayer.roomRef ||
+          multiplayer.applyingRemoteState ||
+          multiplayer.suppressPublish ||
+          (state.screen !== 'game' && state.screen !== 'victory')
+        ) {
+          return;
+        }
+
+        const player = currentPlayer();
+        const isTradeResponder = multiplayer.tradeResponsePending ||
+          state.pendingTrade?.toUid === multiplayer.uid;
+        if (
+          multiplayer.role !== 'host' &&
+          player?.uid !== multiplayer.uid &&
+          multiplayer.knownCurrentPlayerUid !== multiplayer.uid &&
+          !isTradeResponder
+        ) {
+          return;
+        }
+
+        const envelope = {
+          updatedBy: multiplayer.uid,
+          currentPlayerUid: player?.isAI ? null : player?.uid || null,
+          data: JSON.parse(JSON.stringify(state)),
+        };
+        const gameStateRef = multiplayer.roomRef.child('gameState');
+        if (multiplayer.tradeResponsePending) multiplayer.tradeResponsePending = false;
+        multiplayer.writeQueue = multiplayer.writeQueue
+          .then(() => gameStateRef.set(envelope))
+          .catch((error) => {
+            console.error('Could not sync game state:', error);
+            showToast(`Hru se nepodařilo synchronizovat: ${formatOnlineError(error)}`);
+          });
+      }
+
+      async function startOnlineGame() {
+        if (multiplayer.role !== 'host' || !multiplayer.roomRef) return;
+        if (state.setupPlayers.length < 2) {
+          showToast('Ke spuštění hry se musí připojit alespoň jeden kamarád.');
+          return;
+        }
+
+        multiplayer.suppressPublish = true;
+        try {
+          startGame();
+          await multiplayer.roomRef.update({
+            status: 'playing',
+            gameState: {
+              updatedBy: multiplayer.uid,
+              currentPlayerUid: currentPlayer()?.uid || null,
+              data: JSON.parse(JSON.stringify(state)),
+            },
+          });
+        } catch (error) {
+          console.error('Could not start Firebase game:', error);
+          state.screen = 'onlineLobby';
+          state.players = [];
+          renderApp();
+          showToast(`Hru se nepodařilo spustit: ${formatOnlineError(error)}`);
+        } finally {
+          multiplayer.suppressPublish = false;
+        }
+      }
+
+      async function copyRoomCode() {
+        try {
+          await navigator.clipboard.writeText(multiplayer.roomCode);
+          showToast('Kód místnosti zkopírován.');
+        } catch (error) {
+          console.error('Could not copy room code:', error);
+          showToast('Kód se nepodařilo zkopírovat. Označ ho a zkopíruj ručně.');
+        }
+      }
+
+      function clearRoomSession() {
+        if (multiplayer.roomRef && multiplayer.roomListener) {
+          multiplayer.roomRef.off('value', multiplayer.roomListener);
+        }
+        multiplayer.active = false;
+        multiplayer.uid = null;
+        multiplayer.role = null;
+        multiplayer.roomCode = null;
+        multiplayer.roomRef = null;
+        multiplayer.roomListener = null;
+        multiplayer.roomHostUid = null;
+        multiplayer.participantSlot = null;
+        multiplayer.knownCurrentPlayerUid = null;
+        multiplayer.applyingRemoteState = false;
+        multiplayer.suppressPublish = false;
+        multiplayer.tradeResponsePending = false;
+        multiplayer.writeQueue = Promise.resolve();
+      }
+
+      async function leaveOnlineRoom() {
+        if (!multiplayer.active) return;
+        const roomRef = multiplayer.roomRef;
+        const roomCode = multiplayer.roomCode;
+        const uid = multiplayer.uid;
+        const role = multiplayer.role;
+        const participantSlot = multiplayer.participantSlot;
+        const writeQueue = multiplayer.writeQueue;
+        clearRoomSession();
+        if (!roomRef) return;
+
+        try {
+          await writeQueue;
+          if (role === 'host') {
+            await roomRef.remove();
+          } else if (uid && participantSlot) {
+            await roomRef.child(`participants/${participantSlot}`).remove();
+          }
+        } catch (error) {
+          console.error(`Could not leave Firebase room ${roomCode}:`, error);
+          showToast(`Místnost se nepodařilo opustit: ${formatOnlineError(error)}`);
+        }
+      }
+
+      async function returnToLobby() {
         clearTimeout(aiTimer);
-        state.screen = 'lobby';
+        await leaveOnlineRoom();
+        state.screen = 'mode';
         closeModal();
         renderApp();
       }
 
+      function chooseBotMode() {
+        state.setupPlayers = [
+          { name: 'Hráč 1', isAI: false, color: PLAYER_COLORS[0].hex },
+          { name: 'Bot Karel', isAI: true, color: PLAYER_COLORS[1].hex },
+        ];
+        state.screen = 'lobby';
+        renderApp();
+      }
+
+      function returnToMode() {
+        state.screen = 'mode';
+        renderApp();
+      }
+
       function updateSetupAI(idx, val) {
+        if (idx === 0) return;
         state.setupPlayers[idx].isAI = val === 'ai';
+        renderApp();
+      }
+
+      function updateSetupName(idx, value) {
+        state.setupPlayers[idx].name = value;
+      }
+
+      function setSetupBotCount(value) {
+        const humanPlayers = state.setupPlayers.filter((player) => !player.isAI);
+        const currentBots = state.setupPlayers.filter((player) => player.isAI);
+        const botCount = Math.min(Math.max(Number(value) || 0, 0), 6 - humanPlayers.length);
+        const availableColors = PLAYER_COLORS.filter((color) => !humanPlayers.some((player) => player.color === color.hex));
+        const bots = Array.from({ length: botCount }, (_, index) => {
+          return currentBots[index] || {
+            name: `Bot ${['Karel', 'Blesk', 'Zora', 'Hrom', 'Rychlík'][index]}`,
+            isAI: true,
+            color: availableColors[index].hex,
+          };
+        });
+        state.setupPlayers = [...humanPlayers, ...bots];
+        renderApp();
       }
 
       function addSetupPlayer() {
@@ -3222,6 +4391,38 @@
         renderApp();
       }
 
+      function handleGameShortcut(event) {
+        if ((event.code !== 'Space' && event.key !== ' ') || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (
+          event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.matches('button, input, select, textarea, [role="button"]'))
+        ) {
+          return;
+        }
+        if (state.screen !== 'game') return;
+
+        const player = currentPlayer();
+        const modalRoot = document.getElementById('modal-root');
+        if (
+          !player ||
+          player.isAI ||
+          player.bankrupt ||
+          (multiplayer.active && player.uid !== multiplayer.uid) ||
+          modalRoot?.childElementCount
+        ) {
+          return;
+        }
+
+        if (state.turnPhase === 'roll') {
+          event.preventDefault();
+          rollDice();
+        } else if (state.turnPhase === 'end') {
+          event.preventDefault();
+          nextTurn();
+        }
+      }
+
+      window.addEventListener('keydown', handleGameShortcut);
       window.addEventListener('DOMContentLoaded', renderApp);
     </script>
   </body>
